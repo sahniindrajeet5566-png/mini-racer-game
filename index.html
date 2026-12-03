@@ -89,3 +89,4 @@ function draw(){drawTrack();traffic.forEach(v=>car(v.x,v.y,v.a,v.color,.82));car
 function loop(){update();draw();requestAnimationFrame(loop)}loop();
 function setkey(k,v){keys[k]=v}[['left','left'],['right','right'],['go','go']].forEach(([id,k])=>{let b=document.getElementById(id);b.addEventListener('pointerdown',e=>{e.preventDefault();setkey(k,true);if(finish&&k==='go'){lap=1;time=0;finish=false;player={x:450,y:460,a:-Math.PI/2,s:0};passed=false}});['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>setkey(k,false)))});window.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp',' '].includes(e.key))e.preventDefault();keys.left=e.key==='ArrowLeft';keys.right=e.key==='ArrowRight';keys.go=e.key==='ArrowUp'||e.key===' '});window.addEventListener('keyup',e=>{if(e.key==='ArrowLeft')keys.left=false;if(e.key==='ArrowRight')keys.right=false;if(e.key==='ArrowUp'||e.key===' ')keys.go=false});
 </script></body></html>
+  
