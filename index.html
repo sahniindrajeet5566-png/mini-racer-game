@@ -18,7 +18,64 @@ function drawTrack(){ctx.fillStyle='#4b9b38';ctx.fillRect(0,0,W,H); // grass det
 }
 function car(x,y,a,color,scale=1){ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.scale(scale,scale);ctx.fillStyle='#111';ctx.fillRect(-17,-25,34,50);ctx.fillStyle=color;ctx.fillRect(-13,-22,26,44);ctx.fillStyle='#b9d7e4';ctx.fillRect(-10,-13,20,11);ctx.fillRect(-10,7,20,10);ctx.fillStyle='#222';ctx.fillRect(-16,-19,5,12);ctx.fillRect(11,-19,5,12);ctx.fillRect(-16,9,5,12);ctx.fillRect(11,9,5,12);ctx.fillStyle='#ffec99';ctx.fillRect(-10,-24,6,4);ctx.fillRect(4,-24,6,4);ctx.restore()}
 function spawn(){let t=Math.random()*Math.PI*2,p=center(t);traffic.push({x:p.x,y:p.y,a:t+Math.PI/2,color:['#f1b928','#26a5e8','#e84645','#e7e7e7'][Math.floor(Math.random()*4)],t,spd:.004+Math.random()*.002})}for(let i=0;i<5;i++)spawn();
-function update(){if(finish)return;time+=1/60;if(keys.left)player.a-=.055;if(keys.right)player.a+=.055;if(keys.go)player.s=Math.min(4.5,player.s+.08);else player.s*=.985;if(keys.brake)player.s=Math.max(0,player.s-.13);player.x+=Math.cos(player.a)*player.s;player.y+=Math.sin(player.a)*player.s;
+function <!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Mini Circuit Racer</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;font-family:Arial,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#game{display:block;width:100vw;height:100vh;background:#287a3a;touch-action:none}#hud{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;z-index:2}.pill{background:#101820dd;border:1px solid #ffffff40;border-radius:12px;padding:8px 12px;font-weight:700;font-size:14px;color:white;text-shadow:0 1px 2px #000}.pill span{color:#ffe36e}#menu{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#06120dcc;z-index:5;padding:18px}#panel{width:min(420px,100%);background:#17242c;border:1px solid #ffffff35;border-radius:20px;padding:22px;text-align:center;box-shadow:0 16px 50px #0009}h1{margin:0 0 6px;font-size:28px;color:#ffe36e}#panel p{color:#d6e0e5;margin:8px 0 18px}.choices{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:14px 0}.choices button,.mainbtn{border:0;border-radius:11px;padding:13px;font-size:16px;font-weight:800;background:#314650;color:white}.choices button.selected{background:#ffca3a;color:#17242c;outline:2px solid white}.mainbtn{width:100%;background:#21b56b;color:#071b12;font-size:18px;margin-top:7px}.small{font-size:12px;color:#aebdc4;margin-top:13px;line-height:1.5}#controls{position:fixed;bottom:18px;left:0;right:0;display:flex;justify-content:space-between;align-items:end;padding:0 18px;z-index:3;pointer-events:none}.cluster{display:flex;gap:12px;pointer-events:auto}.control{width:68px;height:68px;border:2px solid #ffffff80;border-radius:18px;background:#101820bb;color:white;font-size:26px;font-weight:900;touch-action:none;user-select:none;-webkit-user-select:none;display:grid;place-items:center;box-shadow:0 4px 12px #0005}.control.go{width:82px;height:82px;border-radius:50%;background:#16a765eF;font-size:18px}.control:active,.control.pressed{background:#ffca3a;color:#18232a}#result{display:none;position:fixed;inset:0;z-index:6;background:#07131ddd;align-items:center;justify-content:center;padding:20px}#result .box{background:#17242c;padding:25px;border-radius:18px;text-align:center;width:min(360px,100%)}@media(max-height:520px){.control{width:55px;height:55px}.control.go{width:66px;height:66px}#controls{bottom:8px}#panel{padding:14px}h1{font-size:22px}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud"><div class="pill">LAP <span id="lap">0 / 3</span></div><div class="pill">POSITION <span id="pos">1 / 4</span></div><div class="pill">SPEED <span id="speed">0</span></div></div>
+<div id="menu"><div id="panel"><h1>MINI CIRCUIT RACER</h1><p>Choose your race difficulty</p><div class="choices" id="choices"><button data-level="Easy" class="selected">EASY</button><button data-level="Medium">MEDIUM</button><button data-level="Hard">HARD</button><button data-level="Extreme">EXTREME</button></div><button class="mainbtn" id="start">START RACE</button><div class="small">GO to accelerate · ◀ ▶ to steer<br>Complete 3 laps to win</div></div></div>
+<div id="controls"><div class="cluster"><button class="control" id="left" aria-label="Steer left">◀</button><button class="control" id="right" aria-label="Steer right">▶</button></div><div class="cluster"><button class="control go" id="go">GO ▲</button></div></div>
+<div id="result"><div class="box"><h1 id="resultTitle">FINISH!</h1><p id="resultText">Race complete</p><button class="mainbtn" id="again">RACE AGAIN</button></div></div>
+<script>
+(()=>{
+'use strict';
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const $=id=>document.getElementById(id);
+let W=0,H=0,dpr=1,level='Easy',running=false,finished=false,player,opponents=[],lap=0,lastProgress=0,elapsed=0,lastTime=0,track=[],trackLength=0,keys={left:false,right:false,go:false},camera={x:0,y:0};
+const configs={Easy:{speed:175,ai:112,turn:2.7,road:190},Medium:{speed:195,ai:145,turn:2.85,road:170},Hard:{speed:210,ai:171,turn:3,road:155},Extreme:{speed:225,ai:193,turn:3.15,road:145}};
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0)}
+addEventListener('resize',resize);resize();
+function makeTrack(){
+ const cx=0,cy=0;
+ if(level==='Easy') track=[[-460,-230],[0,-300],[460,-230],[520,100],[260,300],[-250,300],[-520,100],[-460,-230]];
+ else if(level==='Medium') track=[[-520,-260],[-120,-340],[300,-300],[540,-60],[390,170],[520,330],[120,390],[-180,270],[-500,340],[-580,40],[-520,-260]];
+ else if(level==='Hard') track=[[-560,-250],[-240,-360],[80,-250],[380,-360],[570,-120],[380,70],[560,280],[250,390],[-20,230],[-300,380],[-570,190],[-390,-30],[-560,-250]];
+ else track=[[-570,-260],[-300,-380],[-80,-170],[180,-390],[520,-300],[600,-20],[320,80],[520,330],[190,400],[30,170],[-220,390],[-580,250],[-390,10],[-570,-260]];
+ trackLength=0;for(let i=1;i<track.length;i++)trackLength+=dist(track[i-1],track[i]);
+}
+const dist=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
+function sample(t){let d=((t%1)+1)%1*trackLength;for(let i=1;i<track.length;i++){let a=track[i-1],b=track[i],l=dist(a,b);if(d<=l){let q=d/l;return{x:a[0]+(b[0]-a[0])*q,y:a[1]+(b[1]-a[1])*q,angle:Math.atan2(b[1]-a[1],b[0]-a[0])}}d-=l}return{x:track[0][0],y:track[0][1],angle:0}}
+function nearestProgress(x,y){let best=1e9,bp=0,walk=0;for(let i=1;i<track.length;i++){let a=track[i-1],b=track[i],dx=b[0]-a[0],dy=b[1]-a[1],l2=dx*dx+dy*dy,q=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/l2)),px=a[0]+q*dx,py=a[1]+q*dy,d=Math.hypot(x-px,y-py);if(d<best){best=d;bp=(walk+Math.sqrt(l2)*q)/trackLength}walk+=Math.sqrt(l2)}return bp}
+function start(){level=document.querySelector('.choices .selected').dataset.level;makeTrack();const p=sample(.012);player={x:p.x,y:p.y,angle:p.angle,speed:0,progress:0,lap:0,off:0};opponents=[0,1,2].map((n)=>({progress:.006-n*.012,speed:configs[level].ai*(.94+n*.035),color:['#f04444','#4da7ff','#f5d547'][n],lane:n===0?-35:n===1?35:0}));lap=0;elapsed=0;finished=false;running=true;$('menu').style.display='none';$('result').style.display='none';lastTime=performance.now();requestAnimationFrame(loop)}
+function drawTrack(){ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();track.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.strokeStyle='#d9d9d9';ctx.lineWidth=configs[level].road+24;ctx.stroke();ctx.strokeStyle='#33383d';ctx.lineWidth=configs[level].road;ctx.stroke();ctx.setLineDash([22,24]);ctx.strokeStyle='#f4e7a2';ctx.lineWidth=3;ctx.stroke();ctx.setLineDash([]);let s=sample(0);ctx.save();ctx.translate(s.x,s.y);ctx.rotate(s.angle);ctx.fillStyle='white';ctx.fillRect(-7,-configs[level].road/2,14,configs[level].road);ctx.fillStyle='#222';for(let y=-configs[level].road/2;y<configs[level].road/2;y+=22){ctx.fillRect(-7,y,7,11)}ctx.restore()}
+function car(x,y,a,color,isPlayer=false){ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.fillStyle='#080d11';ctx.fillRect(-16,-12,9,5);ctx.fillRect(7,-12,9,5);ctx.fillRect(-16,7,9,5);ctx.fillRect(7,7,9,5);ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(-21,-10,42,20,7);ctx.fill();ctx.fillStyle='#b9e8f4';ctx.beginPath();ctx.roundRect(-6,-8,14,16,4);ctx.fill();ctx.fillStyle='#fff7b0';ctx.fillRect(15,-7,5,5);ctx.fillRect(15,2,5,5);ctx.fillStyle='#9b2020';ctx.fillRect(-21,-7,3,5);ctx.fillRect(-21,2,3,5);if(isPlayer){ctx.strokeStyle='white';ctx.lineWidth=2;ctx.strokeRect(-22,-11,44,22)}ctx.restore()}
+function draw(){ctx.clearRect(0,0,W,H);ctx.fillStyle='#287a3a';ctx.fillRect(0,0,W,H);camera.x=player.x;camera.y=player.y;ctx.save();ctx.translate(W/2-camera.x,H/2-camera.y);drawTrack();opponents.forEach(o=>{let s=sample(o.progress),nx=-Math.sin(s.angle)*o.lane,ny=Math.cos(s.angle)*o.lane;car(s.x+nx,s.y+ny,s.angle,o.color)});car(player.x,player.y,player.angle,'#ff8c28',true);ctx.restore();$('lap').textContent=lap+' / 3';$('speed').textContent=Math.round(player.speed*.42);let rank=1+opponents.filter(o=>o.progress>player.progress).length;$('pos').textContent=rank+' / 4'}
+function loop(now){if(!running)return;let dt=Math.min((now-lastTime)/1000,.04);lastTime=now;elapsed+=dt;update(dt);draw();if(running)requestAnimationFrame(loop)}
+function update(dt){let c=configs[level],accel=keys.go?c.speed*1.5:-c.speed*.9;player.speed=Math.max(0,Math.min(c.speed,player.speed+accel*dt));let steer=(keys.left?-1:0)+(keys.right?1:0);let turnScale=.25+player.speed/c.speed*.75;player.angle+=steer*c.turn*turnScale*dt;player.x+=Math.cos(player.angle)*player.speed*dt;player.y+=Math.sin(player.angle)*player.speed*dt;let prog=nearestProgress(player.x,player.y);let delta=prog-player.progress;if(delta<-.5)delta+=1;if(delta>.5)delta-=1;if(delta>0)player.progress+=delta;let near=sample(prog),off=Math.hypot(player.x-near.x,player.y-near.y);if(off>configs[level].road*.43)player.speed*=Math.pow(.72,dt*4);
+ // Opponents follow the circuit, with gentle speed variation and bump response.
+ opponents.forEach((o,i)=>{o.progress+=o.speed*dt/trackLength;if(o.progress>=1)o.progress-=1;let s=sample(o.progress),nx=-Math.sin(s.angle)*o.lane,ny=Math.cos(s.angle)*o.lane,dx=player.x-(s.x+nx),dy=player.y-(s.y+ny);if(Math.hypot(dx,dy)<33){player.speed*=.72;o.progress-=.002}});
+ const whole=Math.floor(player.progress);if(whole>lap){lap=Math.min(3,whole);if(lap>=3)finish(true)}if(elapsed>180)finish(false)}
+function finish(win){if(finished)return;finished=true;running=false;$('resultTitle').textContent=win?'YOU WIN!':'RACE OVER';$('resultText').textContent=win?'You completed 3 laps in '+Math.floor(elapsed)+' seconds.':'Keep practicing and try again!';$('result').style.display='flex'}
+document.querySelectorAll('.choices button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.choices button').forEach(x=>x.classList.remove('selected'));b.classList.add('selected')}));
+$('start').addEventListener('click',start);$('again').addEventListener('click',start);
+function bind(id,key){let el=$(id);const down=e=>{e.preventDefault();keys[key]=true;el.classList.add('pressed');try{el.setPointerCapture(e.pointerId)}catch(_){}};const up=e=>{e.preventDefault();keys[key]=false;el.classList.remove('pressed')};el.addEventListener('pointerdown',down);['pointerup','pointercancel','lostpointercapture','pointerleave'].forEach(ev=>el.addEventListener(ev,up));}
+bind('left','left');bind('right','right');bind('go','go');
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a')keys.left=true;if(e.key==='ArrowRight'||e.key==='d')keys.right=true;if(e.key==='ArrowUp'||e.key===' ')keys.go=true});
+addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key==='a')keys.left=false;if(e.key==='ArrowRight'||e.key==='d')keys.right=false;if(e.key==='ArrowUp'||e.key===' ')keys.go=false});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+})();
+</script>
+</body
+</html>
+ player.s*=.985;if(keys.brake)player.s=Math.max(0,player.s-.13);player.x+=Math.cos(player.a)*player.s;player.y+=Math.sin(player.a)*player.s;
  // keep within screen and gently slow when off track
  let dx=player.x-track.cx,dy=player.y-track.cy;let norm=Math.sqrt(dx*dx/(track.rx*track.rx)+dy*dy/(track.ry*track.ry));if(norm>1.23)player.s*=.94;
  for(let v of traffic){v.t+=v.spd;let p=center(v.t);v.x=p.x;v.y=p.y;v.a=v.t+Math.PI/2;if(Math.hypot(player.x-v.x,player.y-v.y)<30){player.s*=.45}}
